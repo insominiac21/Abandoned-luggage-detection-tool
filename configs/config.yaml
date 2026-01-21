@@ -1,0 +1,115 @@
+# Abandoned Luggage Detection System Configuration
+# Production and demo configurations
+
+app:
+  name: "Abandoned Luggage Detection"
+  version: "1.0.0"
+  debug: false
+  log_level: "INFO"
+  port: 8080
+
+# Detector model settings
+detector:
+  model_path: "yolov8n.pt"  # nano model for speed; use yolov8m.pt for accuracy
+  confidence_threshold: 0.35  # Lower threshold to detect more items
+  iou_threshold: 0.45
+  device: "cpu"  # Use 'cuda' if GPU available
+  max_det: 1000
+
+# Tracker settings
+tracker:
+  type: "deepsort"  # Options: 'deepsort', 'bytetrack'
+  max_age: 30  # Frames to keep dead track
+  n_init: 3  # Frames before track confirmed
+  min_confidence: 0.3
+
+# Stationarity detection settings
+stationarity:
+  window_size: 5  # Seconds of history to compute displacement
+  displacement_epsilon: 15  # Pixels; below this = stationary (increased from 10 for more lenient)
+  stationary_timer_enabled: true
+
+# Abandonment detection settings
+abandonment:
+  T_persist: 120  # Seconds; how long object must be stationary before alert
+  T_persist_demo: 10  # Demo mode: faster alert for testing
+  T_ownership: 30  # Seconds; person must remain within D_person to claim ownership
+  D_person: 200  # Pixel distance to nearest person (increased for more lenient proximity - no person = 200px away)
+  distance_weight: 0.15  # Reduced weight for distance
+  stationarity_weight: 0.65  # Increased weight for stationarity (most important)
+  confidence_weight: 0.20  # Reduced weight for confidence
+  zone_weight: 0.0
+  alert_threshold: 0.45  # Confidence score to trigger alert (much lower - easier to trigger)
+  demo_mode: false  # Set to true for faster testing
+  frame_jump_tolerance: 0.35  # Allow 15% tolerance for frame jumps
+  min_confidence_for_item: 0.35  # Minimum confidence to track an item
+
+# Alert management
+alert_engine:
+  db_path: "alerts.db"
+  max_alerts: 500  # Keep last N alerts in memory
+  auto_dismiss_secs: 3600  # Auto-dismiss unconfirmed alerts after 1 hour
+
+# Ring buffer (encrypted video storage)
+ringbuffer:
+  enabled: true
+  max_duration_minutes: 30  # Store last 30 minutes of video
+  target_fps: 10  # Reduce FPS for storage efficiency
+  encryption_enabled: true
+  keystore_path: "configs/keystore"
+  chunk_size_mb: 100  # Split into chunks for better management
+  retention_hours: 72  # Delete clips older than 72 hours
+
+# Privacy settings
+privacy:
+  blur_faces: true
+  blur_strength: 31  # Gaussian blur kernel size (odd number)
+  anonymize_metadata: false
+  gdpr_compliant: true
+
+# Camera settings
+camera:
+  source: 0  # 0 for webcam, or RTSP URL
+  frame_width: 1280
+  frame_height: 720
+  fps: 30
+  buffer_size: 10
+
+# UI settings
+ui:
+  stream_fps: 15  # MJPEG stream FPS (lower for bandwidth)
+  show_confidences: true
+  show_distances: true
+  annotation_color_person: [0, 255, 0]  # BGR
+  annotation_color_item: [0, 0, 255]
+  annotation_color_abandoned: [0, 165, 255]  # Orange
+  thickness: 2
+
+# Calibration: pixel-to-meter conversion
+# Measure a known distance in pixels at typical camera angle; set here
+calibration:
+  reference_distance_pixels: 100  # E.g., 100 pixels = 1 meter (tune for your camera)
+  reference_distance_meters: 1.0
+
+# Logging
+logging:
+  log_file: "logs/app.log"
+  log_format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  max_log_size_mb: 50
+  backup_count: 5
+
+# Detection classes (map to COCO classes)
+classes:
+  person: "person"
+  luggage:
+    - "suitcase"
+    - "backpack"
+    - "handbag"
+  generic: "item"
+
+# Performance & optimization hints
+optimization:
+  skip_frames: 1  # Process every Nth frame (1 = all frames)
+  use_half_precision: false  # FP16 (requires GPU)
+  use_onnx: false  # Use ONNX export for speed (setup needed)
+  batch_size: 1  # Batch inference size

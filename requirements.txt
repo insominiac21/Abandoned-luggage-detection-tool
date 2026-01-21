@@ -1,0 +1,28 @@
+# Core computer vision and ML dependencies
+# Compatible with Python 3.10+, tested with Python 3.12
+ultralytics>=8.0.0
+opencv-python>=4.8.0
+numpy>=1.24.0
+scipy>=1.11.0
+
+# Tracking - lightweight alternative to deep-sort-realtime
+filterpy>=1.4.2
+
+# Web UI
+Flask>=2.3.0
+Flask-CORS>=4.0.0
+
+# Cryptography
+pycryptodome>=3.18.0
+
+# Testing
+pytest>=7.0.0
+pytest-cov>=4.0.0
+
+# Configuration
+PyYAML>=6.0
+
+# Utilities
+python-dotenv>=1.0.0
+Pillow>=10.0.0
+scikit-learn>=1.3.0

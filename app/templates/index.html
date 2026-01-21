@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abandoned Luggage Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            padding: 20px;
+            border-bottom: 2px solid #0a84ff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .video-panel {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        #video-feed {
+            width: 100%;
+            height: auto;
+            display: block;
+            background: #000;
+        }
+
+        .video-info {
+            padding: 15px;
+            background: #252525;
+            border-top: 1px solid #333;
+            font-size: 13px;
+        }
+
+        .stat {
+            display: inline-block;
+            margin-right: 20px;
+            color: #888;
+        }
+
+        .stat strong {
+            color: #0a84ff;
+        }
+
+        .alerts-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .alerts-section {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            padding: 15px;
+            background: #252525;
+            border-bottom: 1px solid #333;
+            font-weight: 600;
+            color: #0a84ff;
+        }
+
+        .alerts-list {
+            overflow-y: auto;
+            flex: 1;
+            max-height: 500px;
+        }
+
+        .alert-item {
+            padding: 12px;
+            border-bottom: 1px solid #2a2a2a;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .alert-item:hover {
+            background: #252525;
+        }
+
+        .alert-item.active {
+            background: #1a3a3a;
+            border-left: 3px solid #ff6b6b;
+        }
+
+        .alert-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .alert-id {
+            font-weight: 600;
+            color: #0a84ff;
+        }
+
+        .alert-status {
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-active {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .status-confirmed {
+            background: #51cf66;
+            color: white;
+        }
+
+        .status-false {
+            background: #666;
+            color: white;
+        }
+
+        .status-escalated {
+            background: #ffa94d;
+            color: white;
+        }
+
+        .alert-details {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+
+        .alert-detail-line {
+            margin-bottom: 3px;
+        }
+
+        .alert-detail-line strong {
+            color: #aaa;
+            min-width: 100px;
+        }
+
+        .alert-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 6px 12px;
+            font-size: 11px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn-confirm {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn-confirm:hover {
+            background: #40c057;
+        }
+
+        .btn-false {
+            background: #666;
+            color: white;
+        }
+
+        .btn-false:hover {
+            background: #777;
+        }
+
+        .btn-escalate {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-escalate:hover {
+            background: #fa5252;
+        }
+
+        .stats-section {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: #252525;
+            padding: 12px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #0a84ff;
+        }
+
+        .empty-state {
+            padding: 30px;
+            text-align: center;
+            color: #666;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #0a84ff;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #0a84ff;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            background: #252525;
+            border: 1px solid #333;
+            border-radius: 4px;
+            color: #e0e0e0;
+            font-size: 14px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .alerts-list {
+                max-height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🎥 Abandoned Luggage Detection System</h1>
+    </header>
+
+    <div class="container">
+        <!-- Video Feed Panel -->
+        <div class="video-panel">
+            <img id="video-feed" src="/api/video_feed" alt="Live Feed">
+            <div class="video-info">
+                <div class="stat">
+                    <strong id="frame-count">0</strong> Frames
+                </div>
+                <div class="stat">
+                    <strong id="alert-count">0</strong> Alerts
+                </div>
+                <div class="stat">
+                    Ring Buffer: <strong id="buffer-duration">0s</strong>
+                </div>
+                <div class="loading"></div>
+            </div>
+        </div>
+
+        <!-- Alerts & Stats Panel -->
+        <div class="alerts-panel">
+            <!-- Active Alerts -->
+            <div class="alerts-section">
+                <div class="section-title">Active Alerts</div>
+                <div id="alerts-list" class="alerts-list"></div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-section">
+                <div class="section-title">System Status</div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-label">Frames</div>
+                        <div class="stat-value" id="stat-frames">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Buffer (s)</div>
+                        <div class="stat-value" id="stat-buffer">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Modal -->
+    <div id="action-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modal-title">Action</div>
+            <textarea class="modal-input" id="modal-comment" placeholder="Add comment (optional)" rows="4"></textarea>
+            <div class="modal-actions">
+                <button class="btn-false" onclick="closeModal()">Cancel</button>
+                <button id="modal-confirm-btn" class="btn-confirm" onclick="confirmAction()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentAlertId = null;
+        let currentAction = null;
+        let alertsRefreshInterval = null;
+        let statsRefreshInterval = null;
+
+        // Fetch alerts periodically
+        function fetchAlerts() {
+            fetch('/api/alerts?limit=20')
+                .then(r => r.json())
+                .then(alerts => {
+                    renderAlerts(alerts);
+                })
+                .catch(e => console.error("Error fetching alerts:", e));
+        }
+
+        function renderAlerts(alerts) {
+            const container = document.getElementById('alerts-list');
+            
+            if (alerts.length === 0) {
+                container.innerHTML = '<div class="empty-state">No active alerts</div>';
+                return;
+            }
+
+            const activeAlerts = alerts.filter(a => a.status === 'active');
+            if (activeAlerts.length === 0) {
+                container.innerHTML = '<div class="empty-state">No active alerts</div>';
+                return;
+            }
+
+            container.innerHTML = activeAlerts.map(alert => `
+                <div class="alert-item active" onclick="selectAlert(${alert.alert_id})">
+                    <div class="alert-header">
+                        <span class="alert-id">Alert #${alert.alert_id}</span>
+                        <span class="alert-status status-active">${alert.status}</span>
+                    </div>
+                    <div class="alert-details">
+                        <div class="alert-detail-line">
+                            <strong>Object:</strong> ${alert.class_name}
+                        </div>
+                        <div class="alert-detail-line">
+                            <strong>Stationary:</strong> ${alert.time_stationary_secs}s
+                        </div>
+                        <div class="alert-detail-line">
+                            <strong>Nearest Person:</strong> ${alert.nearest_person_distance_px}px
+                        </div>
+                        <div class="alert-detail-line">
+                            <strong>Score:</strong> ${alert.abandonment_score.toFixed(2)}
+                        </div>
+                    </div>
+                    <div class="alert-actions">
+                        <button class="btn-confirm" onclick="openAction(${alert.alert_id}, 'confirm_owned', event)">
+                            Confirm Owned
+                        </button>
+                        <button class="btn-false" onclick="openAction(${alert.alert_id}, 'false_alarm', event)">
+                            False Alarm
+                        </button>
+                        <button class="btn-escalate" onclick="openAction(${alert.alert_id}, 'escalate', event)">
+                            Escalate
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectAlert(alertId) {
+            currentAlertId = alertId;
+        }
+
+        function openAction(alertId, action, event) {
+            event.stopPropagation();
+            currentAlertId = alertId;
+            currentAction = action;
+            
+            const actionLabel = {
+                'confirm_owned': 'Confirm Owned',
+                'false_alarm': 'Mark as False Alarm',
+                'escalate': 'Escalate & Save Clip'
+            }[action];
+            
+            document.getElementById('modal-title').textContent = actionLabel;
+            document.getElementById('modal-comment').value = '';
+            document.getElementById('action-modal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('action-modal').classList.remove('show');
+            currentAlertId = null;
+            currentAction = null;
+        }
+
+        function confirmAction() {
+            if (!currentAlertId || !currentAction) return;
+
+            const comment = document.getElementById('modal-comment').value;
+
+            fetch(`/api/alerts/${currentAlertId}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: currentAction, comment })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    console.log("Action result:", data);
+                    closeModal();
+                    fetchAlerts();
+                })
+                .catch(e => {
+                    console.error("Error:", e);
+                    alert("Failed to perform action");
+                });
+        }
+
+        // Fetch stats periodically
+        function fetchStats() {
+            fetch('/api/stats')
+                .then(r => r.json())
+                .then(stats => {
+                    document.getElementById('frame-count').textContent = stats.frame_count;
+                    document.getElementById('alert-count').textContent = stats.active_alerts;
+                    document.getElementById('buffer-duration').textContent = Math.round(stats.ring_buffer.duration_secs);
+                    document.getElementById('stat-frames').textContent = stats.frame_count;
+                    document.getElementById('stat-buffer').textContent = Math.round(stats.ring_buffer.duration_secs);
+                })
+                .catch(e => console.error("Error fetching stats:", e));
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            fetchAlerts();
+            fetchStats();
+            alertsRefreshInterval = setInterval(fetchAlerts, 2000);
+            statsRefreshInterval = setInterval(fetchStats, 3000);
+        });
+
+        // Modal close on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // Close modal when clicking outside
+        document.getElementById('action-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'action-modal') closeModal();
+        });
+    </script>
+</body>
+</html>
